@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Formatter — SensiCode99 Tools</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121828;--panel2:#0f1422;--border:#232b42;--text:#e7eaf3;--muted:#8b93a7;--accent:#7c5cff;--accent2:#9d86ff;--good:#2fbf71;--bad:#ff5c7a;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+a.back{color:var(--muted);text-decoration:none;font-size:14px}
+a.back:hover{color:var(--accent2)}
+h1{font-size:28px;margin:10px 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+textarea{width:100%;min-height:180px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:12px;font-family:var(--mono);font-size:13.5px;resize:vertical}
+textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+select{background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 10px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.12)}
+button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.status{font-size:14px;min-height:22px;margin:4px 0 14px;font-family:var(--mono);word-break:break-word}
+.status.ok{color:var(--good)}
+.status.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← All tools</a>
+  <h1>{ } JSON Formatter</h1>
+  <p class="sub">Format, minify, and validate JSON. Everything happens in your browser.</p>
+
+  <div class="panel">
+    <label for="input">Input JSON</label>
+    <textarea id="input" placeholder='{"name":"SensiCode99","tools":10,"cool":true}' spellcheck="false"></textarea>
+    <div class="row">
+      <button id="btnFormat">Format</button>
+      <button id="btnMinify" class="ghost">Minify</button>
+      <button id="btnValidate" class="ghost">Validate</button>
+      <label style="margin:0" for="indent">Indent</label>
+      <select id="indent">
+        <option value="2" selected>2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="tab">Tab</option>
+      </select>
+      <button id="btnClear" class="ghost">Clear</button>
+    </div>
+    <div id="status" class="status"></div>
+    <label for="output">Output</label>
+    <textarea id="output" readonly placeholder="Result will appear here…" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="btnCopy" class="ghost">Copy output</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function parseJSON(text) {
+  try { return { ok: true, value: JSON.parse(text) }; }
+  catch (e) { return { ok: false, error: e.message }; }
+}
+function formatJSON(text, indent) {
+  var r = parseJSON(text);
+  if (!r.ok) return r;
+  var pad = indent === 'tab' ? '\t' : (parseInt(indent, 10) || 2);
+  return { ok: true, out: JSON.stringify(r.value, null, pad) };
+}
+function minifyJSON(text) {
+  var r = parseJSON(text);
+  if (!r.ok) return r;
+  return { ok: true, out: JSON.stringify(r.value) };
+}
+
+if (typeof document !== 'undefined') {
+  var $ = function (id) { return document.getElementById(id); };
+  var status = $('status');
+  function showStatus(res, okMsg) {
+    if (res.ok) { status.className = 'status ok'; status.textContent = okMsg; }
+    else { status.className = 'status err'; status.textContent = '✗ Invalid JSON: ' + res.error; }
+  }
+  function run(fn, okMsg) {
+    var res = fn($('input').value);
+    showStatus(res, okMsg);
+    if (res.ok && typeof res.out === 'string') $('output').value = res.out;
+    return res;
+  }
+  $('btnFormat').addEventListener('click', function () { run(function (t) { return formatJSON(t, $('indent').value); }, '✓ Valid JSON — formatted.'); });
+  $('btnMinify').addEventListener('click', function () { run(minifyJSON, '✓ Valid JSON — minified.'); });
+  $('btnValidate').addEventListener('click', function () {
+    var res = parseJSON($('input').value);
+    showStatus(res, '✓ Valid JSON.');
+    if (res.ok) $('output').value = '';
+  });
+  $('btnClear').addEventListener('click', function () { $('input').value = ''; $('output').value = ''; status.textContent = ''; status.className = 'status'; });
+  $('btnCopy').addEventListener('click', function () {
+    var out = $('output').value;
+    if (!out) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out);
+    else { $('output').select(); document.execCommand('copy'); }
+  });
+}
+</script>
+</body>
+</html>
